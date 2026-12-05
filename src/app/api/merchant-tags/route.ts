@@ -33,5 +33,5 @@ export async function GET() {
   return success([...tags.values()]
     .sort((a, b) => b.count - a.count || b.lastUsed - a.lastUsed ||
       a.name.localeCompare(b.name, "ja"))
-    .map(({ name }) => name));
+    .map(({ name, count }) => ({ name, count })));
 }

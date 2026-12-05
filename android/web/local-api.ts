@@ -10,11 +10,6 @@ import { createTransactionSchema, updateTransactionSchema } from "@/lib/validati
 import { transferSchema } from "@/lib/validations/data-transfer";
 import { accessData, type PlannerData } from "./storage";
 
-const receiptTransactionSchema = z.object({
-  transaction: createTransactionSchema,
-  image: z.base64().max(14_000_000).nonempty(),
-  ocrText: z.string().max(30000).nullable().default(null),
-});
 const monthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 const taxSchema = z.object({
   grossMonthly: z.number().int().min(0),
@@ -126,7 +121,7 @@ function merchantTags(data: PlannerData) {
   }
   return [...tags.values()]
     .sort((a, b) => b.count - a.count || b.last.localeCompare(a.last) || a.name.localeCompare(b.name, "ja"))
-    .map((tag) => tag.name);
+    .map(({ name, count }) => ({ name, count }));
 }
 
 function monthlyPlan(data: PlannerData, yearMonth: string) {
@@ -286,15 +281,9 @@ function route(data: PlannerData, url: URL, method: string, body: unknown): unkn
       data.subscriptions.push(row);
       return row;
     }
-    case "local-receipts": {
+    case "local-receipts":
       if (method === "GET") return find(data.receipts, id);
-      const { transaction, image, ocrText } = receiptTransactionSchema.parse(body);
-      const receipt = newRecord(data.receipts, {
-        image, status: "confirmed" as const, ocrRawText: ocrText, aiResultJson: null,
-      });
-      data.receipts.push(receipt);
-      return createTransaction(data, { ...transaction, receiptId: receipt.id, source: "manual" });
-    }
+      throw new ApiError("機能が見つかりませんでした", 404);
     case "data-import": {
       const backup = transferSchema.parse(body);
       validateBackup(backup);
@@ -325,7 +314,7 @@ export const localFetch: typeof fetch = async (input, init) => {
       (request.method !== "GET" && url.pathname !== "/api/tax-estimate");
     const receipt = url.pathname.match(/^\/api\/local-receipts\/(\d+)$/);
     const loadImages = url.pathname === "/api/local-backup" ? "all" : receipt ? Number(receipt[1]) : undefined;
-    const saveImages = url.pathname === "/api/data-import" || url.pathname === "/api/local-receipts";
+    const saveImages = url.pathname === "/api/data-import";
     const data = await accessData({ write, loadImages, saveImages },
       (database) => route(database, url, request.method, body));
     return Response.json({ success: true, data });

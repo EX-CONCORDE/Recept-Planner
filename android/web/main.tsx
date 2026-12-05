@@ -9,7 +9,8 @@ import { SidebarNav } from "@/components/layout/sidebar-nav";
 import { Toaster } from "@/components/ui/sonner";
 import { useEffect } from "react";
 import { usePathname } from "./navigation";
-import { LocalReceipt } from "./receipt";
+import { ReceiptImage } from "./receipt-image";
+import { SelectedMonthProvider } from "@/components/layout/selected-month";
 import { localFetch } from "./local-api";
 
 const pages = {
@@ -18,7 +19,7 @@ const pages = {
   "/subscriptions": Subscriptions,
   "/categories": Categories,
   "/settings": Settings,
-  "/upload": LocalReceipt,
+  "/receipt": ReceiptImage,
 };
 
 function App() {
@@ -43,4 +44,4 @@ function App() {
 }
 
 window.fetch = localFetch;
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(<SelectedMonthProvider><App /></SelectedMonthProvider>);

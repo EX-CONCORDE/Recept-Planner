@@ -19,7 +19,7 @@ export function BottomNav() {
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-40 border-t bg-card/95 shadow-[0_-6px_20px_rgba(21,62,52,0.05)] backdrop-blur">
       <div className="mx-auto flex max-w-lg items-center justify-around gap-0.5 rounded-xl px-2 py-2.5">
-        {navItems.map((item) => {
+        {navItems.filter((item) => process.env.NEXT_PUBLIC_STANDALONE !== "1" || item.href !== "/upload").map((item) => {
           const isActive = pathname === item.href;
           const Icon = item.icon;
           return (

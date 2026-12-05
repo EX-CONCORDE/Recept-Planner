@@ -9,9 +9,9 @@ import { IncomeExpenseSummary } from "@/components/dashboard/income-expense-summ
 import { SavingsTracker } from "@/components/savings/savings-tracker";
 import { SubscriptionSummary } from "@/components/dashboard/subscription-summary";
 import { RecentTransactions } from "@/components/dashboard/recent-transactions";
+import { useSelectedMonth } from "@/components/layout/selected-month";
 import { MonthSelector } from "@/components/layout/month-selector";
 import { Card, CardContent } from "@/components/ui/card";
-import { getCurrentYearMonth } from "@/lib/format";
 import Link from "next/link";
 import { Settings, Receipt } from "lucide-react";
 
@@ -92,7 +92,7 @@ interface DashboardData {
 }
 
 export default function DashboardPage() {
-  const [yearMonth, setYearMonth] = useState(getCurrentYearMonth);
+  const [yearMonth, setYearMonth] = useSelectedMonth();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -134,6 +134,7 @@ export default function DashboardPage() {
                     <Settings className="h-4 w-4" />
                     設定する
                   </Link>
+                  {process.env.NEXT_PUBLIC_STANDALONE !== "1" && (
                   <Link
                     href="/upload"
                     className="inline-flex items-center gap-1.5 rounded-md border px-4 py-2 text-sm font-medium hover:bg-secondary"
@@ -141,6 +142,7 @@ export default function DashboardPage() {
                     <Receipt className="h-4 w-4" />
                     レシート撮影
                   </Link>
+                  )}
                 </div>
               </CardContent>
             </Card>

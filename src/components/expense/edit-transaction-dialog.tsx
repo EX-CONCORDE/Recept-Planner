@@ -150,7 +150,7 @@ export function EditTransactionDialog({
           </div>
           <MerchantField value={merchantName} onChange={setMerchantName} />
           {receiptLink && (
-            <a href={`#/upload?receipt=${receiptLink}`} className="inline-flex min-h-10 items-center text-primary underline" onClick={onClose}>
+            <a href={`#/receipt?receipt=${receiptLink}`} className="inline-flex min-h-10 items-center text-primary underline" onClick={onClose}>
               レシート画像を見る
             </a>
           )}

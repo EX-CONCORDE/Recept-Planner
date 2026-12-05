@@ -8,7 +8,8 @@ import { MerchantField } from "@/components/merchant/merchant-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { formatYen, formatDate, getCurrentYearMonth } from "@/lib/format";
+import { formatYen, formatDate } from "@/lib/format";
+import { useSelectedMonth } from "@/components/layout/selected-month";
 import { MonthSelector } from "@/components/layout/month-selector";
 import { EditTransactionDialog } from "@/components/expense/edit-transaction-dialog";
 import { toast } from "sonner";
@@ -34,7 +35,7 @@ interface Transaction {
 }
 
 export default function ExpensesPage() {
-  const [yearMonth, setYearMonth] = useState(getCurrentYearMonth);
+  const [yearMonth, setYearMonth] = useSelectedMonth();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [showForm, setShowForm] = useState(false);

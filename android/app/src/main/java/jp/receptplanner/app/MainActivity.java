@@ -2,22 +2,11 @@ package jp.receptplanner.app;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
-import android.content.ClipData;
 import android.content.Intent;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Color;
-import android.util.Base64;
 
-import com.google.mlkit.vision.common.InputImage;
-import com.google.mlkit.vision.text.TextRecognition;
-import com.google.mlkit.vision.text.TextRecognizer;
-import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions;
-
-import org.json.JSONObject;
 import android.net.Uri;
 import android.os.Bundle;
-import android.provider.MediaStore;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -43,7 +32,6 @@ public final class MainActivity extends Activity {
 
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
-    private Uri pendingPhoto;
     private String pendingBackup;
 
     @Override
@@ -115,21 +103,7 @@ public final class MainActivity extends Activity {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
-                discardPendingPhoto();
                 fileCallback = callback;
-                if (params.isCaptureEnabled()) {
-                    try {
-                        pendingPhoto = CameraFileProvider.createPhoto(MainActivity.this);
-                        Intent capture = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-                        capture.putExtra(MediaStore.EXTRA_OUTPUT, pendingPhoto);
-                        capture.setClipData(ClipData.newRawUri("receipt", pendingPhoto));
-                        capture.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        startActivityForResult(capture, FILE_CHOOSER);
-                        return true;
-                    } catch (ActivityNotFoundException | IOException exception) {
-                        discardPendingPhoto();
-                    }
-                }
                 try {
                     startActivityForResult(params.createIntent(), FILE_CHOOSER);
                 } catch (ActivityNotFoundException exception) {
@@ -152,32 +126,6 @@ public final class MainActivity extends Activity {
 
     private final class LocalBridge {
         @JavascriptInterface
-        public void recognizeReceipt(String requestId, String encodedImage) {
-            if (encodedImage.length() > 5_000_000 || !requestId.matches("[a-f0-9-]{36}")) return;
-            new Thread(() -> {
-                try {
-                    byte[] bytes = Base64.decode(encodedImage, Base64.DEFAULT);
-                    Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
-                    if (bitmap == null) {
-                        deliverRecognition(requestId, null);
-                        return;
-                    }
-                    TextRecognizer reader = TextRecognition.getClient(new JapaneseTextRecognizerOptions.Builder().build());
-                    reader.process(InputImage.fromBitmap(bitmap, 0))
-                        .addOnSuccessListener(text -> deliverRecognition(requestId, text.getText()))
-                        .addOnFailureListener(error -> deliverRecognition(requestId, null))
-                        .addOnCompleteListener(task -> {
-                            reader.close();
-                            bitmap.recycle();
-                        });
-                } catch (RuntimeException exception) {
-                    deliverRecognition(requestId, null);
-                }
-            }, "receipt-ocr").start();
-        }
-
-
-        @JavascriptInterface
         public void saveBackup(String json) {
             runOnUiThread(() -> {
                 if (pendingBackup != null || isFinishing()) return;
@@ -194,16 +142,6 @@ public final class MainActivity extends Activity {
                 }
             });
         }
-    }
-
-    private void deliverRecognition(String requestId, String text) {
-        runOnUiThread(() -> {
-            if (isDestroyed()) return;
-            String detail = "{id:" + JSONObject.quote(requestId)
-                + ",text:" + (text == null ? "null" : JSONObject.quote(text)) + "}";
-            webView.evaluateJavascript(
-                "window.dispatchEvent(new CustomEvent('receipt-recognized',{detail:" + detail + "}))", null);
-        });
     }
 
     private void writeBackup(Uri destination, String json) {
@@ -233,21 +171,7 @@ public final class MainActivity extends Activity {
         } else if (request == FILE_CHOOSER && fileCallback != null) {
             ValueCallback<Uri[]> callback = fileCallback;
             fileCallback = null;
-            if (pendingPhoto != null && result == RESULT_OK) {
-                Uri photo = pendingPhoto;
-                pendingPhoto = null;
-                callback.onReceiveValue(new Uri[]{photo});
-            } else {
-                discardPendingPhoto();
-                callback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
-            }
-        }
-    }
-
-    private void discardPendingPhoto() {
-        if (pendingPhoto != null) {
-            getContentResolver().delete(pendingPhoto, null, null);
-            pendingPhoto = null;
+            callback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
         }
     }
 
@@ -259,13 +183,15 @@ public final class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (webView.canGoBack()) webView.goBack();
-        else super.onBackPressed();
+        webView.evaluateJavascript("window.dispatchEvent(new Event('planner-back',{cancelable:true}))", result -> {
+            if ("false".equals(result) || isDestroyed()) return;
+            if (webView.canGoBack()) webView.goBack();
+            else super.onBackPressed();
+        });
     }
 
     @Override
     protected void onDestroy() {
-        discardPendingPhoto();
         if (fileCallback != null) fileCallback.onReceiveValue(null);
         webView.removeJavascriptInterface("ReceptPlanner");
         webView.destroy();

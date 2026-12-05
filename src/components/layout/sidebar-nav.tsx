@@ -30,7 +30,7 @@ export function SidebarNav() {
         <h1 className="text-lg font-bold">レシートプランナー</h1>
       </div>
       <nav className="flex-1 px-3 py-4 space-y-1">
-        {navItems.map((item) => {
+        {navItems.filter((item) => process.env.NEXT_PUBLIC_STANDALONE !== "1" || item.href !== "/upload").map((item) => {
           const isActive = pathname === item.href;
           const Icon = item.icon;
           return (
