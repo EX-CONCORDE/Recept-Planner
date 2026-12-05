@@ -227,6 +227,20 @@ export default function SettingsPage() {
       <h1 className="text-xl font-bold">設定</h1>
 
       <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Android 版へのデータ移行</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-muted-foreground">
+            取引・カテゴリ・レシート画像・月次設定・貯金目標・サブスクを JSON ファイルに保存します。
+          </p>
+          <a href="/api/data-export" download className="inline-flex min-h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">
+            データを書き出す
+          </a>
+        </CardContent>
+      </Card>
+
+      <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-lg flex items-center gap-2">
             <Bot className="h-5 w-5" />
