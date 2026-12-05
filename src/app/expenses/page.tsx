@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { merchantTagKey } from "@/lib/merchant-tags";
+import { MerchantTag } from "@/components/merchant/merchant-tag";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MerchantField } from "@/components/merchant/merchant-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -9,7 +12,7 @@ import { formatYen, formatDate, getCurrentYearMonth } from "@/lib/format";
 import { MonthSelector } from "@/components/layout/month-selector";
 import { EditTransactionDialog } from "@/components/expense/edit-transaction-dialog";
 import { toast } from "sonner";
-import { Trash2, Plus, Pencil } from "lucide-react";
+import { Trash2, Plus, Pencil, Search, X } from "lucide-react";
 
 interface Category {
   id: number;
@@ -34,6 +37,7 @@ export default function ExpensesPage() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [showForm, setShowForm] = useState(false);
+  const [merchantSearch, setMerchantSearch] = useState("");
   const [loading, setLoading] = useState(true);
 
   // 編集
@@ -45,6 +49,7 @@ export default function ExpensesPage() {
   const [txDate, setTxDate] = useState(new Date().toISOString().slice(0, 10));
   const [categoryId, setCategoryId] = useState("");
   const [merchantName, setMerchantName] = useState("");
+  const [formVersion, setFormVersion] = useState(0);
   const [memo, setMemo] = useState("");
   const [directToBalance, setDirectToBalance] = useState(false);
 
@@ -69,6 +74,7 @@ export default function ExpensesPage() {
     setTxDate(new Date().toISOString().slice(0, 10));
     setCategoryId("");
     setMerchantName("");
+    setFormVersion((version) => version + 1);
     setMemo("");
     setDirectToBalance(false);
     setShowForm(false);
@@ -84,7 +90,7 @@ export default function ExpensesPage() {
         amount: Number(amount),
         txDate,
         categoryId: categoryId ? Number(categoryId) : null,
-        merchantName: merchantName || null,
+        merchantName: merchantName.trim() || null,
         memo: memo || null,
         directToBalance: txType === "income" ? directToBalance : false,
       }),
@@ -99,12 +105,17 @@ export default function ExpensesPage() {
     }
   }
 
+  function refreshTransactions() {
+    setFormVersion((version) => version + 1);
+    void fetchData();
+  }
+
   async function handleDelete(id: number) {
     const res = await fetch(`/api/transactions/${id}`, { method: "DELETE" });
     const json = await res.json();
     if (json.success) {
       toast.success("削除しました");
-      fetchData();
+      refreshTransactions();
     }
   }
 
@@ -169,14 +180,7 @@ export default function ExpensesPage() {
               ))}
             </select>
           </div>
-          <div className="space-y-1">
-            <Label>店名・請求元</Label>
-            <Input
-              placeholder="例: コンビニ"
-              value={merchantName}
-              onChange={(e) => setMerchantName(e.target.value)}
-            />
-          </div>
+          <MerchantField key={formVersion} value={merchantName} onChange={setMerchantName} />
           <div className="space-y-1">
             <Label>メモ</Label>
             <Input
@@ -209,33 +213,40 @@ export default function ExpensesPage() {
     </Card>
   );
 
+  const search = merchantTagKey(merchantSearch);
+  const visibleTransactions = search
+    ? transactions.filter((tx) => merchantTagKey(tx.merchantName ?? "").includes(search))
+    : transactions;
+
   const transactionList = (
     <>
       {loading ? (
         <div className="flex items-center justify-center py-12">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
         </div>
-      ) : transactions.length === 0 ? (
+      ) : visibleTransactions.length === 0 ? (
         <p className="text-center text-muted-foreground py-8">
-          この月の取引データはありません
+          {search ? "該当する店舗の取引はありません" : "この月の取引データはありません"}
         </p>
       ) : (
         <div className="space-y-2">
-          {transactions.map((tx) => (
+          {visibleTransactions.map((tx) => (
             <div
               key={tx.id}
-              className="flex items-center justify-between rounded-lg border p-3"
+              className="flex items-center justify-between gap-2 rounded-xl border bg-card p-3"
             >
               <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-                <span className="text-sm font-medium truncate">
-                  {tx.merchantName || "不明"}
-                </span>
+                {tx.merchantName?.trim() ? (
+                  <div className="min-w-0"><MerchantTag name={tx.merchantName} /></div>
+                ) : (
+                  <span className="text-sm text-muted-foreground">店舗未登録</span>
+                )}
                 {tx.memo && (
                   <span className="text-xs text-muted-foreground truncate">
                     {tx.memo}
                   </span>
                 )}
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                   <span>{formatDate(tx.txDate)}</span>
                   {tx.category && (
                     <span className="rounded bg-secondary px-1.5 py-0.5">
@@ -249,7 +260,7 @@ export default function ExpensesPage() {
                   )}
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-0.5 shrink-0">
                 <span
                   className={`text-sm font-semibold ${
                     tx.txType === "income"
@@ -262,13 +273,15 @@ export default function ExpensesPage() {
                 </span>
                 <button
                   onClick={() => setEditingTx(tx)}
-                  className="p-1 text-muted-foreground hover:text-foreground"
+                  aria-label="取引を編集"
+                  className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
                 <button
                   onClick={() => handleDelete(tx.id)}
-                  className="p-1 text-muted-foreground hover:text-red-500"
+                  aria-label="取引を削除"
+                  className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-red-500"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -283,7 +296,7 @@ export default function ExpensesPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold">支出・収入</h1>
+        <h1 className="text-2xl font-bold tracking-tight">支出・収入</h1>
         {/* スマホのみ追加ボタン表示 */}
         <Button
           size="sm"
@@ -291,7 +304,7 @@ export default function ExpensesPage() {
           onClick={() => setShowForm(!showForm)}
           className="md:hidden"
         >
-          <Plus className="h-4 w-4 mr-1" />
+          {showForm ? <X className="size-4" /> : <Plus className="size-4" />}
           {showForm ? "閉じる" : "追加"}
         </Button>
       </div>
@@ -301,10 +314,17 @@ export default function ExpensesPage() {
       {/* PC: 左フォーム + 右リスト / スマホ: 縦並び */}
       <div className="grid grid-cols-1 md:grid-cols-[320px_1fr] gap-4">
         {/* PC: フォーム常時表示 / スマホ: トグル */}
-        <div className={`${showForm ? "block" : "hidden"} md:block`}>
+        <div className={`${showForm ? "block" : "hidden"} min-w-0 md:block`}>
           {transactionForm}
         </div>
-        <div>{transactionList}</div>
+        <section aria-label="取引履歴" className="min-w-0 space-y-3">
+          <div className="relative">
+            <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input type="search" aria-label="店舗で取引を検索" placeholder="店舗で取引を検索"
+              className="bg-card pl-9" value={merchantSearch} onChange={(event) => setMerchantSearch(event.target.value)} />
+          </div>
+          {transactionList}
+        </section>
       </div>
 
       {editingTx && (
@@ -313,7 +333,7 @@ export default function ExpensesPage() {
           categories={categories}
           open={!!editingTx}
           onClose={() => setEditingTx(null)}
-          onSaved={fetchData}
+          onSaved={refreshTransactions}
         />
       )}
     </div>

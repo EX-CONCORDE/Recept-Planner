@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CameraCapture } from "@/components/receipt/camera-capture";
@@ -28,6 +28,7 @@ interface Extraction {
 }
 
 export default function UploadPage() {
+  const captureInput = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<Step>("choose");
   const [imageBlob, setImageBlob] = useState<Blob | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -128,11 +129,29 @@ export default function UploadPage() {
         <div className="space-y-3">
           <Button
             className="w-full gap-2 h-14 text-base"
-            onClick={() => setStep("camera")}
+            onClick={() => {
+              if (navigator.userAgent.includes("ReceptPlannerAndroid/")) {
+                captureInput.current?.click();
+              } else {
+                setStep("camera");
+              }
+            }}
           >
             <Camera className="h-5 w-5" />
             カメラで撮影
           </Button>
+          <input
+            ref={captureInput}
+            type="file"
+            accept="image/jpeg"
+            capture="environment"
+            hidden
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) handleFileSelect(file);
+              event.target.value = "";
+            }}
+          />
           <ImageUpload onSelect={handleFileSelect} />
         </div>
       )}

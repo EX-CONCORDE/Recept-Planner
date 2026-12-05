@@ -1,5 +1,7 @@
 "use client";
 
+import { DataImport } from "@/components/settings/data-import";
+
 import { useEffect, useState, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -224,7 +226,8 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-4 max-w-2xl">
-      <h1 className="text-xl font-bold">設定</h1>
+      <h1 className="text-2xl font-bold tracking-tight">設定</h1>
+      <DataImport />
 
       <Card>
         <CardHeader className="pb-3">

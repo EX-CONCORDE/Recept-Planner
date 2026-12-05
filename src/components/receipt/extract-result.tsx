@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MerchantField } from "@/components/merchant/merchant-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -68,7 +69,7 @@ export function ExtractResult({
         amount: Number(amount),
         txDate,
         categoryId: categoryId ? Number(categoryId) : null,
-        merchantName: merchantName || null,
+        merchantName: merchantName.trim() || null,
         memo: memo || null,
       }),
     });
@@ -159,13 +160,7 @@ export function ExtractResult({
           </select>
         </div>
 
-        <div className="space-y-1">
-          <Label>店名・請求元</Label>
-          <Input
-            value={merchantName}
-            onChange={(e) => setMerchantName(e.target.value)}
-          />
-        </div>
+        <MerchantField value={merchantName} onChange={setMerchantName} />
 
         <div className="space-y-1">
           <Label>メモ</Label>

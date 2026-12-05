@@ -1,5 +1,6 @@
 "use client";
 
+import { MerchantTag } from "@/components/merchant/merchant-tag";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatYen, formatDate } from "@/lib/format";
 
@@ -45,9 +46,11 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
             className="flex items-center justify-between rounded-lg border p-3"
           >
             <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-              <span className="text-sm font-medium truncate">
-                {tx.merchantName || "不明"}
-              </span>
+              {tx.merchantName?.trim() ? (
+                <div className="min-w-0"><MerchantTag name={tx.merchantName} /></div>
+              ) : (
+                <span className="text-sm text-muted-foreground">店舗未登録</span>
+              )}
               {tx.memo && (
                 <span className="text-xs text-muted-foreground truncate">
                   {tx.memo}

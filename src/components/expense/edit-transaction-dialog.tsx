@@ -7,6 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { MerchantField } from "@/components/merchant/merchant-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -73,7 +74,7 @@ export function EditTransactionDialog({
         amount: Number(amount),
         txDate,
         categoryId: categoryId ? Number(categoryId) : null,
-        merchantName: merchantName || null,
+        merchantName: merchantName.trim() || null,
         memo: memo || null,
         directToBalance: txType === "income" ? directToBalance : false,
       }),
@@ -91,7 +92,7 @@ export function EditTransactionDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-h-[85dvh] max-w-md overflow-y-auto">
         <DialogHeader>
           <DialogTitle>取引を編集</DialogTitle>
         </DialogHeader>
@@ -145,13 +146,7 @@ export function EditTransactionDialog({
               ))}
             </select>
           </div>
-          <div className="space-y-1">
-            <Label>店名・請求元</Label>
-            <Input
-              value={merchantName}
-              onChange={(e) => setMerchantName(e.target.value)}
-            />
-          </div>
+          <MerchantField value={merchantName} onChange={setMerchantName} />
           <div className="space-y-1">
             <Label>メモ</Label>
             <Input
