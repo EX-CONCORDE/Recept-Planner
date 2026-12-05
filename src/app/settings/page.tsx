@@ -12,6 +12,8 @@ import { getCurrentYearMonth, formatYen } from "@/lib/format";
 import { toast } from "sonner";
 import { Bot, Calculator } from "lucide-react";
 
+const standalone = process.env.NEXT_PUBLIC_STANDALONE === "1";
+
 interface TaxBreakdown {
   grossMonthly: number;
   standardMonthly: number;
@@ -49,6 +51,7 @@ interface AiSettings {
 }
 
 export default function SettingsPage() {
+  const [importVersion, setImportVersion] = useState(0);
   const [yearMonth, setYearMonth] = useState(getCurrentYearMonth);
   const [autoCalcTax, setAutoCalcTax] = useState(false);
   const [grossIncome, setGrossIncome] = useState("");
@@ -87,6 +90,7 @@ export default function SettingsPage() {
   }, []);
 
   useEffect(() => {
+    if (standalone) return;
     async function loadAiSettings() {
       const res = await fetch("/api/settings/gemini");
       const json = await res.json();
@@ -123,7 +127,7 @@ export default function SettingsPage() {
       }
     }
     load();
-  }, [yearMonth]);
+  }, [yearMonth, importVersion]);
 
   // 額面入力時にリアルタイム税計算
   const estimateTax = useCallback(async () => {
@@ -227,9 +231,9 @@ export default function SettingsPage() {
   return (
     <div className="space-y-4 max-w-2xl">
       <h1 className="text-2xl font-bold tracking-tight">設定</h1>
-      <DataImport />
+      <DataImport onImported={() => setImportVersion((version) => version + 1)} />
 
-      <Card>
+      {!standalone && <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-lg flex items-center gap-2">
             <Bot className="h-5 w-5" />
@@ -380,7 +384,7 @@ export default function SettingsPage() {
             {savingAi ? "保存中..." : "AI設定を保存"}
           </Button>
         </CardContent>
-      </Card>
+      </Card>}
 
       <Card>
         <CardHeader className="pb-3">

@@ -7,11 +7,25 @@ android {
         applicationId 'jp.receptplanner.app'
         minSdk 26
         targetSdk 35
-        versionCode 1
-        versionName '1.0.0'
+        versionCode 2
+        versionName '2.0.0'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+def buildLocalWeb = tasks.register('buildLocalWeb', Exec) {
+    workingDir rootProject.projectDir.parentFile
+    commandLine 'node', 'android/web/build.mjs'
+    inputs.files(fileTree('../../src') { exclude 'generated/**' }, fileTree('../web'),
+        '../../package-lock.json', '../../tsconfig.json')
+    outputs.dir(layout.buildDirectory.dir('local-web'))
+}
+android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('local-web'))
+tasks.named('preBuild').configure { dependsOn(buildLocalWeb) }
+
+dependencies {
+    implementation 'com.google.mlkit:text-recognition-japanese:16.0.1'
 }

@@ -73,7 +73,7 @@ export async function POST(request: Request) {
 
       for (const { id, categoryId, ...subscription } of data.subscriptions) {
         const saved = await db.subscription.create({
-          data: { ...subscription, categoryId: resolve(categoryIds, categoryId) },
+          data: { ...subscription, nextBillingDate: new Date(subscription.nextBillingDate), categoryId: resolve(categoryIds, categoryId) },
         });
         remember(subscriptionIds, id, saved.id);
       }
@@ -95,6 +95,7 @@ export async function POST(request: Request) {
             : `${currentSubscriptionId}:${billingKey.split(":").at(-1)}`);
           return {
             ...tx,
+            txDate: new Date(tx.txDate),
             categoryId: resolve(categoryIds, categoryId),
             receiptId: resolve(receiptIds, receiptId),
             subscriptionId: currentSubscriptionId,

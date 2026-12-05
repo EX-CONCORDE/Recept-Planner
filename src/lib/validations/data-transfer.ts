@@ -2,6 +2,7 @@ import { z } from "zod/v4";
 
 const id = z.number().int().positive();
 const date = z.iso.datetime({ offset: true });
+const calendarDate = z.union([date, z.iso.date()]);
 const amount = z.number().int().min(0).max(2147483647);
 const optionalText = (length: number) => z.string().max(length).nullable();
 const timestamps = z.object({ createdAt: date, updatedAt: date });
@@ -50,7 +51,7 @@ export const transferSchema = z.object({
     amount,
     billingCycle: z.enum(["monthly", "yearly"]),
     categoryId: id.nullable(),
-    nextBillingDate: date,
+    nextBillingDate: calendarDate,
     isActive: z.boolean(),
     presetKey: optionalText(100),
     icon: optionalText(50),
@@ -60,7 +61,7 @@ export const transferSchema = z.object({
   transactions: z.array(record.extend({
     txType,
     amount,
-    txDate: date,
+    txDate: calendarDate,
     categoryId: id.nullable(),
     merchantName: optionalText(300),
     memo: optionalText(500),

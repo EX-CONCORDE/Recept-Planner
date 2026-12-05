@@ -30,6 +30,7 @@ interface Transaction {
   categoryId: number | null;
   category: { name: string } | null;
   directToBalance: boolean;
+  receiptId?: number | null;
 }
 
 export default function ExpensesPage() {

@@ -28,6 +28,7 @@ interface Transaction {
   memo: string | null;
   categoryId: number | null;
   directToBalance: boolean;
+  receiptId?: number | null;
 }
 
 interface EditTransactionDialogProps {
@@ -62,6 +63,7 @@ export function EditTransactionDialog({
   );
   const [saving, setSaving] = useState(false);
 
+  const receiptLink = process.env.NEXT_PUBLIC_STANDALONE === "1" && transaction.receiptId;
   const filteredCategories = categories.filter((c) => c.type === txType);
 
   async function handleSave() {
@@ -147,6 +149,11 @@ export function EditTransactionDialog({
             </select>
           </div>
           <MerchantField value={merchantName} onChange={setMerchantName} />
+          {receiptLink && (
+            <a href={`#/upload?receipt=${receiptLink}`} className="inline-flex min-h-10 items-center text-primary underline" onClick={onClose}>
+              レシート画像を見る
+            </a>
+          )}
           <div className="space-y-1">
             <Label>メモ</Label>
             <Input
